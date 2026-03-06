@@ -1,7 +1,0 @@
-{
-  "name": "JUEGA Y APRENDE",
-  "description": "An AI-powered educational app for children with special educational needs, focusing on syllabic learning. Features an animated avatar guide and dynamically generated activities from Gemini for a personalized and engaging experience.",
-  "requestFramePermissions": [
-    "microphone"
-  ]
-}
