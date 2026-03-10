@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { Badge } from '../types';
 
 interface BadgeNotificationProps {
@@ -7,33 +8,26 @@ interface BadgeNotificationProps {
 }
 
 const BadgeNotification: React.FC<BadgeNotificationProps> = ({ badge, onClose }) => {
-  useEffect(() => {
-    // Auto-dismiss after 4 seconds
-    const timer = setTimeout(() => {
-        onClose();
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [onClose]);
-
   return (
-    <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-[60] animate-slide-in w-[90%] max-w-md pointer-events-none">
-      <div className="bg-white/95 backdrop-blur-md border-l-8 border-yellow-400 rounded-r-xl shadow-2xl p-4 flex items-center gap-4 pointer-events-auto ring-1 ring-black/5">
-        <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center text-4xl shadow-inner animate-bounce flex-shrink-0">
-          {badge.icon}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-extrabold text-yellow-600 uppercase tracking-widest mb-1">
-            ¡Nuevo Logro Desbloqueado!
-          </p>
-          <h3 className="text-xl font-bold text-slate-800 truncate leading-tight">
-            {badge.name}
-          </h3>
-          <p className="text-sm text-slate-500 truncate">
-            {badge.description}
-          </p>
-        </div>
+    <motion.div
+      initial={{ opacity: 0, y: -50, scale: 0.5 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.5 }}
+      className="fixed top-20 left-1/2 -translate-x-1/2 bg-white rounded-2xl shadow-2xl p-6 border-4 border-yellow-400 z-[100] flex flex-col items-center gap-4 min-w-[300px]"
+    >
+      <div className="text-6xl">{badge.icon}</div>
+      <div className="text-center">
+        <h3 className="text-2xl font-bold text-yellow-600">¡NUEVA MEDALLA!</h3>
+        <p className="text-xl font-semibold text-gray-800">{badge.name}</p>
+        <p className="text-gray-600">{badge.description}</p>
       </div>
-    </div>
+      <button
+        onClick={onClose}
+        className="bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-2 px-6 rounded-full transition-colors"
+      >
+        ¡Genial!
+      </button>
+    </motion.div>
   );
 };
 

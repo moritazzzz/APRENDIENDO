@@ -39,20 +39,27 @@ export enum SyllabicLevel {
 
 export enum SpecialNeed {
   DYSLEXIA = 'Dislexia',
+  PHONOLOGICAL = 'Fonológico',
+  SEMANTIC = 'Semántico',
+  PRAGMATIC = 'Pragmático',
+  TEL = 'TEL (Trastorno Específico del Lenguaje)',
   AUTISM_SPECTRUM = 'Espectro Autista',
   ADHD = 'TDAH',
-  LANGUAGE_DISORDER_PHONOLOGICAL = 'Trastorno Fonológico',
-  LANGUAGE_DISORDER_SEMANTIC = 'Trastorno Semántico',
-  LANGUAGE_DISORDER_PRAGMATIC = 'Trastorno Pragmático',
-  LANGUAGE_DISORDER_MIXED = 'Trastorno Mixto',
+  MIXED = 'Trastorno Mixto',
   INTELLECTUAL_DISABILITY = 'Discapacidad Intelectual',
   OTHER = 'Otro',
 }
 
 export enum Difficulty {
   EASY = 'Fácil',
-  NORMAL = 'Normal',
-  CHALLENGING = 'Desafiante',
+  MEDIUM = 'Medio',
+  HARD = 'Difícil',
+}
+
+export enum LevelId {
+  EASY = 'easy',
+  MEDIUM = 'medium',
+  HARD = 'hard',
 }
 
 export enum FontSize {
@@ -96,15 +103,30 @@ export interface UserProfile {
   favoriteTopics: string[];
   supportStrategies: string[];
   level: SyllabicLevel;
-  currentLevel: number; // New field
+  currentLevel: number;
   score: number;
   correctAnswersStreak: number;
   history: SessionRecord[];
-  badges: string[]; // Array of badge IDs
+  badges: string[];
   preferredDifficulty?: Difficulty;
   dailySessionDuration?: number;
   favoriteGameTypes?: string;
   fontSize?: FontSize;
+  therapistName?: string;
+  unlockedLevels: number[];
+}
+
+export interface TherapistReport {
+  id: string;
+  date: string;
+  time: string;
+  childId: string;
+  childName: string;
+  therapistName: string;
+  levelWorked: Difficulty;
+  activityPerformed: string;
+  result: string;
+  observations: string;
 }
 
 export enum GameState {
@@ -120,13 +142,18 @@ export enum GameState {
   SESSION_END,
   CREDITS,
   SESSION_HISTORY,
-  LEVEL_MAP, // New state
+  LEVEL_MAP,
+  THERAPIST_DASHBOARD,
 }
 
 export interface Activity {
+  id: string;
+  levelId: LevelId;
   instruction: string;
-  options: string[];
+  options?: string[];
   correctAnswer: string;
+  image?: string;
+  wordWithGap?: string;
 }
 
 export enum AvatarExpression {

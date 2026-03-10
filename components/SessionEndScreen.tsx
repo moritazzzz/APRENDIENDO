@@ -1,9 +1,7 @@
-import React, { useMemo } from 'react';
-import type { UserProfile, SessionActivityRecord } from '../types';
-import HomeIcon from './icons/HomeIcon';
-import ClockIcon from './icons/ClockIcon';
-import CheckIcon from './icons/CheckIcon';
-import StarIcon from './icons/StarIcon';
+import React from 'react';
+import { UserProfile, SessionActivityRecord, ThemeColor } from '../types';
+import { motion } from 'motion/react';
+import { Trophy, Home, RotateCcw, Users } from 'lucide-react';
 
 interface SessionEndScreenProps {
   userProfile: UserProfile;
@@ -12,104 +10,64 @@ interface SessionEndScreenProps {
   onPlayAgain: () => void;
   onSwitchProfile: () => void;
   onGoHome: () => void;
-  theme: { button: string; text: string };
+  theme: { text: string; button: string };
 }
 
-const SessionEndScreen: React.FC<SessionEndScreenProps> = ({ 
-    userProfile, 
-    sessionHistory,
-    startTime,
-    onPlayAgain, 
-    onSwitchProfile,
-    onGoHome,
-    theme 
-}) => {
-  const stats = useMemo(() => {
-    const totalActivities = sessionHistory.length;
-    const correctAnswers = sessionHistory.filter(a => a.isCorrect).length;
-    const accuracy = totalActivities > 0 ? Math.round((correctAnswers / totalActivities) * 100) : 0;
-    
-    const start = new Date(startTime).getTime();
-    const end = new Date().getTime();
-    const durationMs = end - start;
-    const minutes = Math.floor(durationMs / 60000);
-    const seconds = Math.floor((durationMs % 60000) / 1000);
-    
-    return {
-      totalActivities,
-      correctAnswers,
-      accuracy,
-      duration: `${minutes}m ${seconds}s`
-    };
-  }, [sessionHistory, startTime]);
+const SessionEndScreen: React.FC<SessionEndScreenProps> = ({ userProfile, sessionHistory, startTime, onPlayAgain, onSwitchProfile, onGoHome, theme }) => {
+  const correctCount = sessionHistory.filter(a => a.isCorrect).length;
+  const totalCount = sessionHistory.length;
+  const percentage = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
 
   return (
-    <div className="w-full flex flex-col items-center justify-center text-center p-4 animate-fade-in">
-      <div className="mb-8">
-        <h2 className={`text-4xl font-bold mb-2 ${theme.text}`}>¡Sesión Completada!</h2>
-        <p className="text-slate-600 text-lg">
-          ¡Increíble trabajo, {userProfile.nickname}! Mira todo lo que lograste hoy:
+    <div className="w-full max-w-4xl mx-auto p-4 flex flex-col items-center gap-12">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.5 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="flex flex-col items-center gap-6"
+      >
+        <Trophy size={120} className="text-yellow-400 drop-shadow-xl" />
+        <h2 className={`text-5xl font-bold text-center ${theme.text}`}>¡SESIÓN COMPLETADA!</h2>
+        <p className="text-2xl text-gray-600 font-medium text-center">
+          ¡Increíble trabajo, {userProfile.nickname || userProfile.name}!
         </p>
-      </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl mb-10">
-        <div className="bg-white p-6 rounded-2xl shadow-md border-b-4 border-sky-400 flex flex-col items-center">
-          <div className="bg-sky-100 p-3 rounded-full mb-3 text-sky-600">
-            <ClockIcon />
-          </div>
-          <span className="text-sm text-slate-500 font-semibold uppercase tracking-wider">Tiempo</span>
-          <span className="text-2xl font-bold text-slate-800">{stats.duration}</span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full">
+        <div className="bg-white p-8 rounded-3xl shadow-xl border-4 border-sky-100 flex flex-col items-center gap-2">
+          <span className="text-5xl font-bold text-sky-600">{totalCount}</span>
+          <span className="text-gray-500 font-semibold">Actividades</span>
         </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-md border-b-4 border-emerald-400 flex flex-col items-center">
-          <div className="bg-emerald-100 p-3 rounded-full mb-3 text-emerald-600">
-            <StarIcon filled={true} />
-          </div>
-          <span className="text-sm text-slate-500 font-semibold uppercase tracking-wider">Actividades</span>
-          <span className="text-2xl font-bold text-slate-800">{stats.totalActivities}</span>
+        <div className="bg-white p-8 rounded-3xl shadow-xl border-4 border-green-100 flex flex-col items-center gap-2">
+          <span className="text-5xl font-bold text-green-500">{correctCount}</span>
+          <span className="text-gray-500 font-semibold">Aciertos</span>
         </div>
-
-        <div className="bg-white p-6 rounded-2xl shadow-md border-b-4 border-amber-400 flex flex-col items-center">
-          <div className="bg-amber-100 p-3 rounded-full mb-3 text-amber-600">
-            <CheckIcon />
-          </div>
-          <span className="text-sm text-slate-500 font-semibold uppercase tracking-wider">Aciertos</span>
-          <span className="text-2xl font-bold text-slate-800">{stats.correctAnswers}</span>
+        <div className="bg-white p-8 rounded-3xl shadow-xl border-4 border-yellow-100 flex flex-col items-center gap-2">
+          <span className="text-5xl font-bold text-yellow-500">{percentage}%</span>
+          <span className="text-gray-500 font-semibold">Precisión</span>
         </div>
       </div>
 
-      <div className="bg-white/50 backdrop-blur-sm p-6 rounded-3xl border border-white/20 shadow-inner mb-10 w-full max-w-md">
-        <div className="flex justify-between items-center mb-2">
-          <span className="text-slate-600 font-medium">Precisión</span>
-          <span className="text-slate-800 font-bold">{stats.accuracy}%</span>
-        </div>
-        <div className="w-full bg-slate-200 h-4 rounded-full overflow-hidden">
-          <div 
-            className={`h-full transition-all duration-1000 ease-out ${theme.button.split(' ')[0]}`}
-            style={{ width: `${stats.accuracy}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-4 items-center">
+      <div className="flex flex-wrap items-center justify-center gap-6">
         <button
-            onClick={onPlayAgain}
-            className={`${theme.button} text-white font-bold py-4 px-10 rounded-2xl text-xl hover:bg-opacity-90 transition-transform transform hover:scale-105 shadow-xl`}
+          onClick={onPlayAgain}
+          className={`flex items-center gap-3 px-8 py-4 rounded-full text-white text-xl font-bold shadow-xl transition-transform hover:scale-105 ${theme.button}`}
         >
-            ¡Jugar de Nuevo!
+          <RotateCcw size={24} />
+          <span>Jugar de Nuevo</span>
         </button>
         <button
-            onClick={onSwitchProfile}
-            className="bg-white text-slate-700 font-bold py-4 px-10 rounded-2xl text-xl hover:bg-slate-50 border-2 border-slate-200 transition-all shadow-lg"
+          onClick={onSwitchProfile}
+          className="flex items-center gap-3 px-8 py-4 rounded-full bg-white text-sky-600 border-4 border-sky-100 text-xl font-bold shadow-xl transition-transform hover:scale-105"
         >
-            Cambiar Perfil
+          <Users size={24} />
+          <span>Cambiar Perfil</span>
         </button>
-         <button
-            onClick={onGoHome}
-            className="bg-slate-100 text-slate-700 p-4 rounded-2xl hover:bg-slate-200 transition-colors shadow-md"
-            aria-label="Volver al inicio"
+        <button
+          onClick={onGoHome}
+          className="flex items-center gap-3 px-8 py-4 rounded-full bg-white text-gray-600 border-4 border-gray-100 text-xl font-bold shadow-xl transition-transform hover:scale-105"
         >
-            <HomeIcon />
+          <Home size={24} />
+          <span>Inicio</span>
         </button>
       </div>
     </div>

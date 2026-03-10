@@ -1,60 +1,33 @@
-
-import React, { createContext, useState, ReactNode, useMemo } from 'react';
+import React, { createContext, useState, ReactNode } from 'react';
 
 interface SoundContextType {
   isMuted: boolean;
-  toggleMute: () => void;
+  setIsMuted: (muted: boolean) => void;
   volume: number;
   setVolume: (volume: number) => void;
-  isMusicEnabled: boolean;
-  toggleMusic: () => void;
+  playSound: (soundName: string) => void;
 }
 
 export const SoundContext = createContext<SoundContextType>({
   isMuted: false,
-  toggleMute: () => {},
-  volume: 1,
+  setIsMuted: () => {},
+  volume: 0.5,
   setVolume: () => {},
-  isMusicEnabled: false,
-  toggleMusic: () => {},
+  playSound: () => {},
 });
 
-interface SoundProviderProps {
-  children: ReactNode;
-}
-
-export const SoundProvider: React.FC<SoundProviderProps> = ({ children }) => {
+export const SoundProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [isMuted, setIsMuted] = useState(false);
-  const [volume, setVolume] = useState(1); // Volumen de 0 a 1
-  const [isMusicEnabled, setIsMusicEnabled] = useState(false); // Por defecto apagada, o true si prefieres
+  const [volume, setVolume] = useState(0.5);
 
-  const toggleMute = () => {
-    setIsMuted(prev => !prev);
+  const playSound = (soundName: string) => {
+    if (isMuted) return;
+    console.log(`Playing sound: ${soundName}`);
+    // Implementation would go here
   };
-  
-  const toggleMusic = () => {
-    setIsMusicEnabled(prev => !prev);
-  };
-  
-  const handleSetVolume = (newVolume: number) => {
-    // Si el usuario cambia el volumen, se desactiva el silencio.
-    if (isMuted && newVolume > 0) {
-      setIsMuted(false);
-    }
-    setVolume(newVolume);
-  };
-
-  const value = useMemo(() => ({ 
-    isMuted, 
-    toggleMute, 
-    volume, 
-    setVolume: handleSetVolume,
-    isMusicEnabled,
-    toggleMusic
-  }), [isMuted, volume, isMusicEnabled]);
 
   return (
-    <SoundContext.Provider value={value}>
+    <SoundContext.Provider value={{ isMuted, setIsMuted, volume, setVolume, playSound }}>
       {children}
     </SoundContext.Provider>
   );

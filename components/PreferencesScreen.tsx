@@ -1,192 +1,112 @@
-
-import React, { useState, useEffect } from 'react';
-import { UserProfile, Difficulty, FontSize, ThemeColor } from '../types';
-import { DIFFICULTY_OPTIONS, SESSION_DURATION_OPTIONS, FONT_SIZE_OPTIONS, THEME_OPTIONS } from '../constants';
-import InfoIcon from './icons/InfoIcon';
+import React, { useState } from 'react';
+import { UserProfile, ThemeColor, AssistantVoice, FontSize, Difficulty } from '../types';
+import { THEME_OPTIONS, VOICE_OPTIONS } from '../constants';
+import { Save, X } from 'lucide-react';
 
 interface PreferencesScreenProps {
   profile: UserProfile;
-  onSave: (updatedData: {
-    preferredDifficulty: Difficulty,
-    dailySessionDuration: number,
-    favoriteGameTypes: string,
-    fontSize: FontSize,
-    themeColor: ThemeColor,
-  }) => void;
+  onSave: (updatedData: { preferredDifficulty: Difficulty, dailySessionDuration: number, favoriteGameTypes: string, fontSize: FontSize, themeColor: ThemeColor }) => void;
   onCancel: () => void;
-  theme: { button: string };
-  onHelpTrigger?: (text: string) => void;
+  onHelpTrigger: (text: string) => void;
+  theme: { text: string; button: string };
 }
 
-const THEME_COLOR_MAP: Record<ThemeColor, string> = {
-    [ThemeColor.SKY]: 'bg-sky-500',
-    [ThemeColor.MINT]: 'bg-emerald-500',
-    [ThemeColor.LAVENDER]: 'bg-violet-500',
-    [ThemeColor.PEACH]: 'bg-orange-500',
-    [ThemeColor.ROSE]: 'bg-rose-500',
-    [ThemeColor.AMBER]: 'bg-amber-500',
-    [ThemeColor.CYAN]: 'bg-cyan-500',
-    [ThemeColor.FUCHSIA]: 'bg-fuchsia-500',
-};
+const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ profile, onSave, onCancel, onHelpTrigger, theme }) => {
+  const [themeColor, setThemeColor] = useState(profile.themeColor);
+  const [assistantVoice, setAssistantVoice] = useState(profile.assistantVoice);
+  const [fontSize, setFontSize] = useState(profile.fontSize || FontSize.NORMAL);
+  const [dailySessionDuration, setDailySessionDuration] = useState(profile.dailySessionDuration || 15);
+  const [preferredDifficulty, setPreferredDifficulty] = useState(profile.preferredDifficulty || Difficulty.EASY);
+  const [favoriteGameTypes, setFavoriteGameTypes] = useState(profile.favoriteGameTypes || '');
 
-const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ profile, onSave, onCancel, theme, onHelpTrigger }) => {
-  const [difficulty, setDifficulty] = useState<Difficulty>(profile.preferredDifficulty || Difficulty.EASY);
-  const [duration, setDuration] = useState<number>(profile.dailySessionDuration || 15);
-  const [favoriteGames, setFavoriteGames] = useState<string>(profile.favoriteGameTypes || '');
-  const [fontSize, setFontSize] = useState<FontSize>(profile.fontSize || FontSize.NORMAL);
-  const [themeColor, setThemeColor] = useState<ThemeColor>(profile.themeColor || ThemeColor.SKY);
-  
   const handleSave = () => {
     onSave({
-      preferredDifficulty: difficulty,
-      dailySessionDuration: duration,
-      favoriteGameTypes: favoriteGames,
-      fontSize: fontSize,
-      themeColor: themeColor,
+      themeColor,
+      assistantVoice,
+      fontSize,
+      dailySessionDuration,
+      preferredDifficulty,
+      favoriteGameTypes
     });
   };
 
-  const FormLabel: React.FC<{ children: React.ReactNode; tooltip?: string }> = ({ children, tooltip }) => (
-    <label className="flex items-center gap-1.5 text-base font-semibold text-slate-600 mb-2">
-      <span>{children}</span>
-      {tooltip && (
-        <div className="relative group">
-          <InfoIcon />
-          <span className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-48 p-2 text-xs font-normal text-white bg-slate-700 rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10">
-            {tooltip}
-          </span>
-        </div>
-      )}
-    </label>
-  );
-
   return (
-    <div className="w-full max-w-lg mx-auto p-0">
-      <div className="flex flex-col items-center mb-6">
-        <div className="w-16 h-16 rounded-full flex items-center justify-center text-4xl bg-gray-100 mb-3">
-          {profile.avatar}
-        </div>
+    <div className="w-full max-w-4xl mx-auto p-4 flex flex-col gap-12">
+      <div className="flex justify-between items-center">
+        <h2 className={`text-4xl font-bold ${theme.text}`}>Preferencias</h2>
+        <button onClick={onCancel} className="text-gray-500 hover:text-red-500 transition-colors">
+          <X size={32} />
+        </button>
       </div>
 
-      <div className="space-y-6">
-        {/* Dificultad Preferida */}
-        <div>
-          <FormLabel tooltip="Ajusta qué tan desafiantes serán las actividades generadas por la IA.">
-            Dificultad Preferida
-          </FormLabel>
-          <div className="flex w-full bg-gray-100 rounded-lg p-1 border border-gray-200">
-            {DIFFICULTY_OPTIONS.map((opt) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+        <div className="flex flex-col gap-6">
+          <h3 className="text-2xl font-bold text-gray-700">Color del Tema</h3>
+          <div className="grid grid-cols-4 gap-4">
+            {THEME_OPTIONS.map((color) => (
               <button
-                key={opt}
-                onClick={() => {
-                    setDifficulty(opt);
-                    onHelpTrigger?.("Elige qué tan difíciles quieres que sean los retos.");
-                }}
-                onFocus={() => onHelpTrigger?.("Elige qué tan difíciles quieres que sean los retos.")}
-                className={`w-full text-center font-semibold py-2 rounded-md transition-all duration-300 ${
-                  difficulty === opt
-                    ? `${theme.button} text-white shadow`
-                    : 'text-slate-600 hover:bg-gray-200'
-                }`}
+                key={color}
+                onClick={() => setThemeColor(color)}
+                className={`w-12 h-12 rounded-full shadow-lg transition-transform hover:scale-110 ${themeColor === color ? 'ring-4 ring-sky-500 scale-110' : ''}`}
+                style={{ backgroundColor: color === ThemeColor.SKY ? '#0ea5e9' : color === ThemeColor.MINT ? '#10b981' : color === ThemeColor.LAVENDER ? '#8b5cf6' : color === ThemeColor.PEACH ? '#f97316' : color === ThemeColor.ROSE ? '#f43f5e' : color === ThemeColor.AMBER ? '#f59e0b' : color === ThemeColor.CYAN ? '#06b6d4' : '#d946ef' }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-6">
+          <h3 className="text-2xl font-bold text-gray-700">Voz del Asistente</h3>
+          <div className="flex gap-4">
+            {VOICE_OPTIONS.map((voice) => (
+              <button
+                key={voice}
+                onClick={() => setAssistantVoice(voice)}
+                className={`flex-1 py-4 rounded-2xl font-bold text-xl transition-all ${assistantVoice === voice ? 'bg-sky-500 text-white shadow-xl scale-105' : 'bg-white text-sky-600 border-2 border-sky-100'}`}
               >
-                {opt}
+                {voice}
               </button>
             ))}
           </div>
         </div>
-        
-        {/* Color del Tema */}
-        <div>
-            <FormLabel tooltip="Elige el color principal de la aplicación.">
-                Color del Tema
-            </FormLabel>
-            <div className="grid grid-cols-4 gap-4 mt-2">
-                {THEME_OPTIONS.map(opt => (
-                    <button 
-                        type="button" 
-                        key={opt} 
-                        onClick={() => {
-                            setThemeColor(opt);
-                            onHelpTrigger?.("Elige tu color favorito para la aplicación.");
-                        }}
-                        className={`w-12 h-12 rounded-full transition-transform transform hover:scale-110 ${THEME_COLOR_MAP[opt]} ${themeColor === opt ? `ring-4 ring-offset-2 ring-slate-400` : ''}`} 
-                    ></button>
-                ))}
-            </div>
-        </div>
-        <div>
-            <FormLabel tooltip="Ajusta el tamaño del texto en toda la aplicación para una mejor legibilidad.">
-                Tamaño de Letra
-            </FormLabel>
-            <div className="flex w-full bg-gray-100 rounded-lg p-1 border border-gray-200">
-                {FONT_SIZE_OPTIONS.map((opt) => (
-                    <button
-                        key={opt}
-                        onClick={() => {
-                            setFontSize(opt);
-                            onHelpTrigger?.("¿Prefieres la letra grande o normal para leer mejor?");
-                        }}
-                        onFocus={() => onHelpTrigger?.("¿Prefieres la letra grande o normal para leer mejor?")}
-                        className={`w-full text-center font-semibold py-2 rounded-md transition-all duration-300 ${
-                        fontSize === opt
-                            ? `${theme.button} text-white shadow`
-                            : 'text-slate-600 hover:bg-gray-200'
-                        }`}
-                    >
-                        {opt}
-                    </button>
-                ))}
-            </div>
-        </div>
 
-
-        {/* Duración de la Sesión */}
-        <div>
-          <FormLabel tooltip="Define cuánto tiempo durará una sesión de juego antes de mostrar la pantalla de resumen.">
-            Duración de la Sesión Diaria
-          </FormLabel>
-          <select
-            value={duration}
-            onChange={(e) => setDuration(Number(e.target.value))}
-            onFocus={() => onHelpTrigger?.("¿Cuánto tiempo quieres jugar cada día?")}
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
-          >
-            {SESSION_DURATION_OPTIONS.map((minutes) => (
-              <option key={minutes} value={minutes}>
-                {minutes} minutos
-              </option>
+        <div className="flex flex-col gap-6">
+          <h3 className="text-2xl font-bold text-gray-700">Tamaño de Letra</h3>
+          <div className="flex gap-4">
+            {Object.values(FontSize).map((size) => (
+              <button
+                key={size}
+                onClick={() => setFontSize(size)}
+                className={`flex-1 py-4 rounded-2xl font-bold text-xl transition-all ${fontSize === size ? 'bg-sky-500 text-white shadow-xl scale-105' : 'bg-white text-sky-600 border-2 border-sky-100'}`}
+              >
+                {size}
+              </button>
             ))}
-          </select>
+          </div>
         </div>
 
-        {/* Tipos de Juegos Favoritos */}
-        <div>
-          <FormLabel tooltip="Describe los juegos o temas que le gustan al niño. La IA usará esto como inspiración para crear actividades más personalizadas.">
-            Tipos de Juegos Favoritos
-          </FormLabel>
-          <textarea
-            value={favoriteGames}
-            onChange={(e) => setFavoriteGames(e.target.value)}
-            onFocus={() => onHelpTrigger?.("Cuéntame qué juegos te divierten más para crear unos parecidos.")}
-            placeholder="Ej: Actividades de colorear, juegos de encontrar diferencias, rompecabezas de animales..."
-            className="w-full h-24 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-400"
-          />
+        <div className="flex flex-col gap-6">
+          <h3 className="text-2xl font-bold text-gray-700">Duración de Sesión (min)</h3>
+          <div className="flex gap-4">
+            {[5, 10, 15, 20, 30].map((duration) => (
+              <button
+                key={duration}
+                onClick={() => setDailySessionDuration(duration)}
+                className={`flex-1 py-4 rounded-2xl font-bold text-xl transition-all ${dailySessionDuration === duration ? 'bg-sky-500 text-white shadow-xl scale-105' : 'bg-white text-sky-600 border-2 border-sky-100'}`}
+              >
+                {duration}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="mt-8 flex justify-center gap-4">
-        <button
-          onClick={onCancel}
-          className="bg-gray-200 text-slate-700 font-bold py-3 px-8 rounded-lg hover:bg-gray-300 transition-colors shadow-sm"
-        >
-          Cancelar
-        </button>
+      <div className="flex justify-center mt-12">
         <button
           onClick={handleSave}
-          className={`${theme.button} text-white font-bold py-3 px-8 rounded-lg transition-transform transform hover:scale-105 shadow-lg`}
+          className={`flex items-center gap-3 px-12 py-4 rounded-full text-white text-2xl font-bold shadow-2xl transition-transform hover:scale-105 ${theme.button}`}
         >
-          Guardar Preferencias
+          <Save size={28} />
+          <span>Guardar Cambios</span>
         </button>
       </div>
     </div>

@@ -1,17 +1,15 @@
 
 import React, { useState, useEffect } from 'react';
-import Avatar from './Avatar';
-import { AssistantVoice, AvatarExpression, ThemeColor } from '../types';
 
 interface WelcomeScreenProps {
   onStart: () => void;
   onShowCredits: () => void;
+  onTherapistLogin: () => void;
 }
 
-const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onShowCredits }) => {
+const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onShowCredits, onTherapistLogin }) => {
     const [showSubtitle, setShowSubtitle] = useState(false);
     const [showInitialButton, setShowInitialButton] = useState(false);
-    const [startWelcomeSequence, setStartWelcomeSequence] = useState(false);
     
     useEffect(() => {
         const subtitleTimer = setTimeout(() => setShowSubtitle(true), 1500);
@@ -23,34 +21,13 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onShowCredits })
         };
     }, []);
 
-    const handleStartClick = () => {
-        setStartWelcomeSequence(true);
-    };
-
-    const welcomeMessage = "¡Hola! ¡Bienvenido a HABLA, JUEGA Y APRENDE! ¡Estoy muy feliz de que estés aquí! Vamos a empezar.";
     const title = "BIENVENIDO";
     const colors = ['text-red-500', 'text-orange-500', 'text-yellow-500', 'text-green-500', 'text-sky-500', 'text-blue-500', 'text-indigo-500', 'text-violet-500', 'text-pink-500'];
-
-    if (startWelcomeSequence) {
-        return (
-            <div className="w-full h-full flex flex-col items-center justify-center text-center p-4 animate-fade-in">
-                <div className="w-full max-w-md mx-auto">
-                    <Avatar 
-                        speech={welcomeMessage}
-                        expression={AvatarExpression.HAPPY}
-                        voice={AssistantVoice.FEMALE}
-                        themeColor={ThemeColor.SKY}
-                        onSpeechEnd={onStart}
-                    />
-                </div>
-            </div>
-        )
-    }
 
     return (
         <div className="w-full h-full flex flex-col items-center justify-center text-center p-4 relative min-h-[60vh]">
             <div>
-                <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 flex flex-wrap justify-center" aria-label={title}>
+                <h1 className="text-4xl sm:text-6xl md:text-8xl font-bold mb-6 flex flex-wrap justify-center animate-float" aria-label={title}>
                     {title.split('').map((letter, index) => (
                         <span
                             key={index}
@@ -74,10 +51,16 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onStart, onShowCredits })
                 {showInitialButton && (
                     <>
                         <button
-                            onClick={handleStartClick}
+                            onClick={onStart}
                             className="bg-sky-500 text-white font-bold py-4 px-12 rounded-full text-2xl hover:bg-sky-600 transition-transform transform hover:scale-110 shadow-xl animate-fade-in"
                         >
                             Empezar
+                        </button>
+                        <button
+                            onClick={onTherapistLogin}
+                            className="text-slate-400 hover:text-sky-500 font-semibold py-2 px-6 rounded-full text-sm transition-colors animate-fade-in mt-4 border border-slate-200 hover:border-sky-200"
+                        >
+                            Acceso Terapeuta
                         </button>
                     </>
                 )}

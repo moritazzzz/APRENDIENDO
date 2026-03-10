@@ -33,8 +33,9 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
   const [specialNeedType, setSpecialNeedType] = useState(SPECIAL_NEED_OPTIONS[0]);
   const [favoriteTopics, setFavoriteTopics] = useState('');
   const [level, setLevel] = useState<SyllabicLevel>(SYLLABIC_LEVEL_OPTIONS[0]);
-  const [difficulty, setDifficulty] = useState<Difficulty>(Difficulty.NORMAL);
+  const [difficulty, setDifficulty] = useState<Difficulty>(Difficulty.EASY);
   const [dailySessionDuration, setDailySessionDuration] = useState<number>(15);
+  const [therapistName, setTherapistName] = useState('');
 
   useEffect(() => {
     if (profileToEdit) {
@@ -50,8 +51,9 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
       setSpecialNeedType(profileToEdit.specialNeedType);
       setFavoriteTopics(profileToEdit.favoriteTopics ? profileToEdit.favoriteTopics.join(', ') : '');
       setLevel(profileToEdit.level);
-      setDifficulty(profileToEdit.preferredDifficulty || Difficulty.NORMAL);
+      setDifficulty(profileToEdit.preferredDifficulty || Difficulty.EASY);
       setDailySessionDuration(profileToEdit.dailySessionDuration || 15);
+      setTherapistName(profileToEdit.therapistName || '');
     } else {
       // Explicitly reset to defaults for new profile
       setName('');
@@ -65,8 +67,9 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
       setSpecialNeedType(SPECIAL_NEED_OPTIONS[0]);
       setFavoriteTopics('');
       setLevel(SYLLABIC_LEVEL_OPTIONS[0]);
-      setDifficulty(Difficulty.NORMAL);
+      setDifficulty(Difficulty.EASY);
       setDailySessionDuration(15);
+      setTherapistName('');
     }
   }, [profileToEdit]);
 
@@ -94,7 +97,9 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
         level,
         preferredDifficulty: difficulty,
         dailySessionDuration,
-        badges: profileToEdit ? profileToEdit.badges : [], // Preserve badges on edit, init empty on new
+        therapistName: therapistName.trim(),
+        badges: profileToEdit ? profileToEdit.badges : [],
+        unlockedLevels: profileToEdit ? profileToEdit.unlockedLevels : [1],
       });
     } else {
         alert("Por favor, completa todos los campos requeridos (Nombre, Edad y al menos un Área de Enfoque).")
@@ -178,6 +183,17 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
                             className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" 
                         />
                     </div>
+                    <div className="md:col-span-2">
+                        <FormLabel htmlFor="therapistName">Nombre del Terapeuta</FormLabel>
+                        <input 
+                            id="therapistName" 
+                            type="text" 
+                            value={therapistName} 
+                            onChange={e => setTherapistName(e.target.value)} 
+                            placeholder="Nombre del profesional a cargo"
+                            className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400" 
+                        />
+                    </div>
                 </div>
             </div>
         )}
@@ -246,7 +262,7 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                          <div>
-                            <FormLabel htmlFor="level">Nivel</FormLabel>
+                            <FormLabel htmlFor="level">Nivel Silábico</FormLabel>
                             <select 
                                 id="level" 
                                 value={level} 
@@ -257,7 +273,29 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
                             </select>
                         </div>
                         <div>
-                            <FormLabel htmlFor="specialNeedType">Necesidad Educativa</FormLabel>
+                            <FormLabel htmlFor="difficulty">Dificultad de Sesión</FormLabel>
+                            <select 
+                                id="difficulty" 
+                                value={difficulty} 
+                                onChange={e => setDifficulty(e.target.value as Difficulty)} 
+                                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400"
+                            >
+                                {DIFFICULTY_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <FormLabel htmlFor="learningStyle">Estilo de Aprendizaje</FormLabel>
+                            <select 
+                                id="learningStyle" 
+                                value={learningStyle} 
+                                onChange={e => setLearningStyle(e.target.value as LearningStyle)} 
+                                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400"
+                            >
+                                {LEARNING_STYLE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <FormLabel htmlFor="specialNeedType">Tipo de Trastorno / Necesidad</FormLabel>
                             <select 
                                 id="specialNeedType" 
                                 value={specialNeedType} 
@@ -265,6 +303,17 @@ const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({ onSetupComplete
                                 className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400"
                             >
                                 {SPECIAL_NEED_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <FormLabel htmlFor="duration">Tiempo de Sesión (min)</FormLabel>
+                            <select 
+                                id="duration" 
+                                value={dailySessionDuration} 
+                                onChange={e => setDailySessionDuration(parseInt(e.target.value))} 
+                                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400"
+                            >
+                                {SESSION_DURATION_OPTIONS.map(opt => <option key={opt} value={opt}>{opt} minutos</option>)}
                             </select>
                         </div>
                     </div>

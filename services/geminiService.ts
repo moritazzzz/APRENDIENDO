@@ -1,14 +1,20 @@
 
 import type { Activity, UserProfile, SessionActivityRecord } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '';
+const API_BASE_URL = (import.meta.env.VITE_API_URL as string) || (typeof window !== 'undefined' ? window.location.origin : '');
 
-const fetchWithRetry = async (url: string, options: RequestInit, retries = 3, timeout = 15000): Promise<Response> => {
+const fetchWithRetry = async (url: string, options: RequestInit, retries = 3, timeout = 30000): Promise<Response> => {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeout);
 
+    // Ensure we have a clean base URL and path
+    const cleanBaseUrl = API_BASE_URL.replace(/\/+$/, '');
+    const cleanPath = url.startsWith('/') ? url : `/${url}`;
+    const fullUrl = url.startsWith('http') ? url : `${cleanBaseUrl}${cleanPath}`;
+
     try {
-        const response = await fetch(url, {
+        console.log(`[geminiService] Fetching: ${fullUrl}`);
+        const response = await fetch(fullUrl, {
             ...options,
             signal: controller.signal,
         });

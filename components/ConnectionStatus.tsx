@@ -1,49 +1,28 @@
 import React, { useState, useEffect } from 'react';
+import { Wifi, WifiOff } from 'lucide-react';
 import { checkConnection } from '../services/geminiService';
-import { Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 const ConnectionStatus: React.FC = () => {
-    const [status, setStatus] = useState<'connecting' | 'connected' | 'error' | 'retrying'>('connecting');
+  const [isOnline, setIsOnline] = useState(true);
 
-    const verifyConnection = async () => {
-        if (status !== 'connecting') setStatus('retrying');
-        const isOk = await checkConnection();
-        setStatus(isOk ? 'connected' : 'error');
+  useEffect(() => {
+    const check = async () => {
+      const online = await checkConnection();
+      setIsOnline(online);
     };
+    const interval = setInterval(check, 10000);
+    check();
+    return () => clearInterval(interval);
+  }, []);
 
-    useEffect(() => {
-        verifyConnection();
-        const interval = setInterval(verifyConnection, 30000); // Check every 30s
-        return () => clearInterval(interval);
-    }, []);
+  if (isOnline) return null;
 
-    if (status === 'connected') return null;
-
-    return (
-        <div className="fixed bottom-4 right-4 z-50 animate-bounce">
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-full shadow-lg text-white font-medium ${
-                status === 'connecting' || status === 'retrying' ? 'bg-amber-500' : 'bg-red-500'
-            }`}>
-                {status === 'connecting' || status === 'retrying' ? (
-                    <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>{status === 'connecting' ? 'Conectando...' : 'Reintentando...'}</span>
-                    </>
-                ) : (
-                    <>
-                        <WifiOff className="w-4 h-4" />
-                        <span>Error de conexión</span>
-                        <button 
-                            onClick={verifyConnection}
-                            className="ml-2 underline hover:text-white/80"
-                        >
-                            Reintentar
-                        </button>
-                    </>
-                )}
-            </div>
-        </div>
-    );
+  return (
+    <div className="fixed bottom-4 right-4 bg-red-500 text-white px-4 py-2 rounded-full flex items-center gap-2 shadow-lg z-50">
+      <WifiOff size={20} />
+      <span>Sin conexión</span>
+    </div>
+  );
 };
 
 export default ConnectionStatus;

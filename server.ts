@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 import { SyllabicLevel } from "./types";
 
 const app = express();
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = 3000;
 
 // Gemini Initialization
 const apiKey = process.env.GEMINI_API_KEY || "";
@@ -23,11 +23,28 @@ const ai = new GoogleGenAI({ apiKey });
 app.use(cors());
 app.use(express.json());
 
+// Request logging for debugging
+app.use((req, res, next) => {
+    console.log(`[${new Date().toISOString()}] Incoming request: ${req.method} ${req.url}`);
+    
+    // Normalize trailing slashes for API routes
+    if (req.path.length > 1 && req.path.endsWith('/') && req.path.startsWith('/api/')) {
+        const query = req.url.slice(req.path.length);
+        const safepath = req.path.slice(0, -1);
+        req.url = safepath + query;
+        console.log(`Normalized URL to: ${req.url}`);
+    }
+    
+    next();
+});
+
 app.get("/api/health", (req, res) => {
+    console.log("Health check requested");
     res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 // --- Gemini Logic (Moved from geminiService.ts) ---
+// ... (rest of the logic)
 
 const activitySchema = {
   type: Type.OBJECT,
@@ -64,8 +81,13 @@ const getPromptForLevel = (level: SyllabicLevel): string => {
 // --- API Endpoints ---
 
 app.post("/api/generate-activity", async (req, res) => {
+    console.log("POST /api/generate-activity received");
     try {
         const { profile, sessionHistory } = req.body;
+        if (!profile) {
+            console.error("Missing profile in request body");
+            return res.status(400).json({ error: "Missing profile" });
+        }
         const { level, nickname, age, favoriteTopics, learningStyle, specialNeedType, focusAreas, name, preferredDifficulty } = profile;
         const promptInstruction = getPromptForLevel(level);
         const displayName = nickname || name;
@@ -106,7 +128,7 @@ app.post("/api/generate-activity", async (req, res) => {
         `;
 
         const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: "gemini-3-flash-preview",
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
@@ -120,11 +142,12 @@ app.post("/api/generate-activity", async (req, res) => {
         res.json(activityData);
     } catch (error) {
         console.error("Error in /api/generate-activity:", error);
-        res.status(500).json({ error: "Failed to generate activity" });
+        res.status(500).json({ error: "Failed to generate activity", details: error instanceof Error ? error.message : String(error) });
     }
 });
 
 app.post("/api/generate-feedback", async (req, res) => {
+    console.log("POST /api/generate-feedback received");
     try {
         const { isCorrect, displayName, activity, userAnswer } = req.body;
         const { instruction, correctAnswer } = activity;
@@ -133,7 +156,7 @@ app.post("/api/generate-feedback", async (req, res) => {
             : `Genera un feedback gentil y educativo para ${displayName}. La instrucción fue "${instruction}", respondió "${userAnswer}" y era "${correctAnswer}". Explica la regla sin usar palabras negativas.`;
 
         const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: "gemini-3-flash-preview",
             contents: prompt,
         });
 
@@ -145,13 +168,14 @@ app.post("/api/generate-feedback", async (req, res) => {
 });
 
 app.post("/api/generate-support-strategies", async (req, res) => {
+    console.log("POST /api/generate-support-strategies received");
     try {
         const { profileData } = req.body;
         const { age, learningStyle, specialNeedType, focusAreas } = profileData;
         const prompt = `Genera 2 o 3 estrategias de apoyo para un niño de ${age} años, estilo ${learningStyle}, necesidad ${specialNeedType}, áreas ${focusAreas.join(', ')}. Responde solo un array JSON de strings.`;
 
         const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: "gemini-3-flash-preview",
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
@@ -170,6 +194,7 @@ app.post("/api/generate-support-strategies", async (req, res) => {
 });
 
 app.post("/api/generate-session-summary", async (req, res) => {
+    console.log("POST /api/generate-session-summary received");
     try {
         const { displayName, sessionHistory } = req.body;
         const activitiesCompleted = sessionHistory.length;
@@ -177,7 +202,7 @@ app.post("/api/generate-session-summary", async (req, res) => {
         const prompt = `Genera un mensaje de felicitación entusiasta para ${displayName} por completar ${activitiesCompleted} actividades con ${correctAnswers} aciertos. Enfócate en el esfuerzo.`;
 
         const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: "gemini-3-flash-preview",
             contents: prompt,
         });
 
@@ -186,6 +211,16 @@ app.post("/api/generate-session-summary", async (req, res) => {
         console.error("Error in /api/generate-session-summary:", error);
         res.status(500).json({ error: "Failed to generate summary" });
     }
+});
+
+// Catch-all for undefined API routes
+app.all("/api/*", (req, res) => {
+    console.warn(`[404] API Route not found: ${req.method} ${req.url}`);
+    res.status(404).json({ 
+        error: "API Route not found", 
+        method: req.method,
+        path: req.url 
+    });
 });
 
 // --- Vite Integration ---

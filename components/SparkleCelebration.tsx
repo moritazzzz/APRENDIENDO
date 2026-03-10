@@ -1,29 +1,37 @@
 import React from 'react';
+import { motion } from 'motion/react';
 
 const SparkleCelebration: React.FC = () => {
-  const sparkleCount = 20;
-  const colors = ['#fde68a', '#86efac', '#93c5fd', '#c4b5fd'];
+  const sparkles = Array.from({ length: 20 });
 
-  const sparkles = Array.from({ length: sparkleCount }).map((_, i) => {
-    const style: React.CSSProperties = {
-      left: `${Math.random() * 100}%`,
-      bottom: `${Math.random() * 20}%`, // Start near the bottom
-      color: colors[Math.floor(Math.random() * colors.length)],
-      animationDelay: `${Math.random() * 0.5}s`,
-      fontSize: `${Math.random() * 1 + 0.5}rem`, // Vary size
-    };
-    return (
-      <div
-        key={i}
-        className="sparkle absolute pointer-events-none"
-        style={style}
-      >
-        ★
-      </div>
-    );
-  });
-
-  return <div className="absolute inset-0 z-50 overflow-hidden">{sparkles}</div>;
+  return (
+    <div className="fixed inset-0 pointer-events-none z-[100] overflow-hidden">
+      {sparkles.map((_, i) => (
+        <motion.div
+          key={i}
+          initial={{ 
+            opacity: 0, 
+            scale: 0, 
+            x: Math.random() * window.innerWidth, 
+            y: Math.random() * window.innerHeight 
+          }}
+          animate={{ 
+            opacity: [0, 1, 0], 
+            scale: [0, 1.5, 0],
+            rotate: [0, 180, 360]
+          }}
+          transition={{ 
+            duration: 1 + Math.random() * 2, 
+            repeat: Infinity, 
+            delay: Math.random() * 2 
+          }}
+          className="absolute text-3xl text-yellow-400"
+        >
+          ✨
+        </motion.div>
+      ))}
+    </div>
+  );
 };
 
 export default SparkleCelebration;

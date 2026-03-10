@@ -1,6 +1,6 @@
 {
-  "name": "JUEGA Y APRENDE",
-  "description": "An AI-powered educational app for children with special educational needs, focusing on syllabic learning. Features an animated avatar guide and dynamically generated activities from Gemini for a personalized and engaging experience.",
+  "name": "Aventura de Palabras",
+  "description": "Aplicación de gamificación para niños con trastorno del lenguaje. Incluye 3 niveles con mecánicas de imágenes y voz para mejorar la comunicación.",
   "requestFramePermissions": [
     "microphone"
   ]

@@ -3,6 +3,7 @@ import React, { useState, useCallback, useEffect, useContext } from 'react';
 import { UserProfile, GameState, Activity, AvatarExpression, ThemeColor, Difficulty, SessionActivityRecord, SessionRecord, AssistantVoice, FontSize, Badge, SyllabicLevel } from './types';
 import { generateActivity, generateFeedback, generateSupportStrategies, generateSessionSummary } from './services/geminiService';
 import { loadProfiles, saveProfiles } from './services/profileService';
+import { loadReports, saveReports } from './services/reportService';
 import LevelMapScreen from './components/LevelMapScreen';
 import ProfileSetupScreen from './components/ProfileSetupScreen';
 import ProfileSelectionScreen from './components/ProfileSelectionScreen';
@@ -26,6 +27,8 @@ import MusicNoteIcon from './components/icons/MusicNoteIcon';
 import MusicOffIcon from './components/icons/MusicOffIcon';
 import HomeIcon from './components/icons/HomeIcon';
 import BadgeNotification from './components/BadgeNotification';
+import TherapistDashboard from './components/TherapistDashboard';
+import { TherapistReport } from './types';
 
 
 const THEME_CLASSES: Record<ThemeColor, { bg: string; text: string; button: string }> = {
@@ -63,8 +66,11 @@ const MusicToggle: React.FC<{ theme: { button: string } }> = ({ theme }) => {
 
 import ConnectionStatus from './components/ConnectionStatus';
 
+import { speak, enableAudio } from './services/voiceService';
+
 function AppContent() {
   const [allProfiles, setAllProfiles] = useState<UserProfile[]>([]);
+  const [allReports, setAllReports] = useState<TherapistReport[]>([]);
   const [currentUserProfile, setCurrentUserProfile] = useState<UserProfile | null>(null);
   const [editingProfile, setEditingProfile] = useState<UserProfile | null>(null);
   const [editingPreferencesForProfile, setEditingPreferencesForProfile] = useState<UserProfile | null>(null);
@@ -84,16 +90,42 @@ function AppContent() {
   const [newlyEarnedBadge, setNewlyEarnedBadge] = useState<Badge | null>(null);
   const [nextActivity, setNextActivity] = useState<Activity | null>(null);
 
+  useEffect(() => {
+    const handleFirstInteraction = () => {
+      enableAudio();
+      // Trigger speech if there's pending speech
+      if (avatarSpeech) {
+        const avatarVoice = currentUserProfile?.assistantVoice ?? AssistantVoice.FEMALE;
+        speak(avatarSpeech, avatarVoice);
+      }
+      window.removeEventListener('click', handleFirstInteraction);
+      window.removeEventListener('touchstart', handleFirstInteraction);
+    };
+
+    window.addEventListener('click', handleFirstInteraction);
+    window.addEventListener('touchstart', handleFirstInteraction);
+
+    return () => {
+      window.removeEventListener('click', handleFirstInteraction);
+      window.removeEventListener('touchstart', handleFirstInteraction);
+    };
+  }, [avatarSpeech, currentUserProfile]);
 
   useEffect(() => {
     const profiles = loadProfiles();
+    const reports = loadReports();
     setAllProfiles(profiles);
+    setAllReports(reports);
     setGameState(GameState.WELCOME);
     setIsLoading(false);
   }, []);
   
   useEffect(() => {
     switch (gameState) {
+      case GameState.WELCOME:
+        setAvatarSpeech("¡Bienvenido a Aventuras de Aleph! ¿Estás listo para jugar?");
+        setAvatarExpression(AvatarExpression.HAPPY);
+        break;
       case GameState.PROFILE_SELECTION:
         setAvatarSpeech("¡Hola de nuevo! Elige tu perfil para empezar a jugar o crea uno nuevo.");
         setAvatarExpression(AvatarExpression.HAPPY);
@@ -110,6 +142,10 @@ function AppContent() {
         setAvatarSpeech("Aquí puedes editar los detalles, preferencias e historial de cada aventurero.");
         setAvatarExpression(AvatarExpression.NEUTRAL);
         break;
+      case GameState.LEVEL_MAP:
+        setAvatarSpeech("¡Mira tu mapa de aventuras! Elige un nivel para empezar.");
+        setAvatarExpression(AvatarExpression.HAPPY);
+        break;
       case GameState.PREFERENCES:
         if (editingPreferencesForProfile) {
             setAvatarSpeech(`¡Perfecto! Ajustemos las preferencias de ${editingPreferencesForProfile.name} para que la aventura sea aún mejor.`);
@@ -117,7 +153,12 @@ function AppContent() {
         setAvatarExpression(AvatarExpression.NEUTRAL);
         break;
       case GameState.SESSION_END:
+        setAvatarSpeech("¡Lo hiciste increíble! Mira todo lo que has logrado hoy.");
         setAvatarExpression(AvatarExpression.HAPPY);
+        break;
+      case GameState.THERAPIST_DASHBOARD:
+        setAvatarSpeech("Bienvenido al panel de administración. Aquí puedes gestionar los perfiles y revisar el progreso de los niños.");
+        setAvatarExpression(AvatarExpression.NEUTRAL);
         break;
     }
   }, [gameState, editingProfile, editingPreferencesForProfile]);
@@ -126,8 +167,9 @@ function AppContent() {
   useEffect(() => {
     if (!isLoading) {
       saveProfiles(allProfiles);
+      saveReports(allReports);
     }
-  }, [allProfiles, isLoading]);
+  }, [allProfiles, allReports, isLoading]);
 
   const handleAvatarHelp = (text: string) => {
       setAvatarSpeech(text);
@@ -153,6 +195,7 @@ function AppContent() {
             score: 0,
             correctAnswersStreak: 0,
             currentLevel: 1, // Initialize to 1
+            unlockedLevels: [1], // Initialize with level 1 unlocked
             history: [],
             badges: [], // Init empty badges
           };
@@ -600,8 +643,24 @@ function AppContent() {
     }
   };
 
+  const handleSaveReport = (reportData: Omit<TherapistReport, 'id'>) => {
+    const newReport: TherapistReport = {
+      id: crypto.randomUUID(),
+      ...reportData
+    };
+    setAllReports(prev => [...prev, newReport]);
+  };
+
   const renderMainContent = () => {
     switch (gameState) {
+      case GameState.WELCOME:
+        return <WelcomeScreen 
+                  onStart={handleStart} 
+                  onShowCredits={handleGoToCredits} 
+                  onTherapistLogin={() => setGameState(GameState.THERAPIST_DASHBOARD)}
+               />;
+      case GameState.LOADING:
+        return <LoadingSpinner text={avatarSpeech} />;
       case GameState.PROFILE_SELECTION:
         return <ProfileSelectionScreen 
                     profiles={allProfiles} 
@@ -685,12 +744,22 @@ function AppContent() {
             />
         }
         return <LoadingSpinner />;
+      case GameState.THERAPIST_DASHBOARD:
+        return <TherapistDashboard 
+                  profiles={allProfiles}
+                  reports={allReports}
+                  onAddProfile={() => { setEditingProfile(null); setGameState(GameState.PROFILE_SETUP); }}
+                  onEditProfile={handleStartEdit}
+                  onDeleteProfile={handleProfileDelete}
+                  onSaveReport={handleSaveReport}
+                  onGoBack={handleGoHome}
+               />;
       default:
         return <p>Estado desconocido</p>;
     }
   };
 
-  const shouldHideHeaderAndAvatar = gameState === GameState.WELCOME || gameState === GameState.CREDITS || gameState === GameState.SESSION_HISTORY;
+  const shouldHideHeaderAndAvatar = gameState === GameState.CREDITS || gameState === GameState.SESSION_HISTORY;
 
   return (
         <main className={`min-h-screen w-full flex flex-col items-center justify-center p-2 md:p-4 font-sans transition-colors duration-500 ${theme.bg} ${fontSizeClass}`}>
@@ -738,10 +807,6 @@ function AppContent() {
                     return <LoadingSpinner text="Cargando perfiles..." />
                   }
 
-                  if (gameState === GameState.WELCOME) {
-                    return <WelcomeScreen onStart={handleStart} onShowCredits={handleGoToCredits} />;
-                  }
-
                   if (gameState === GameState.CREDITS) {
                     return <CreditsScreen onBack={handleGoHome} />;
                   }
@@ -756,7 +821,7 @@ function AppContent() {
                       return <LoadingSpinner />;
                   }
 
-                  if (gameState === GameState.LOADING) {
+                  if (gameState === GameState.LOADING && !currentUserProfile) {
                       return <LoadingSpinner text={avatarSpeech} />;
                   }
 
